@@ -78,6 +78,9 @@ try { ilyTheme(localStorage.getItem('ileafyou.theme')); } catch (e) {}
     <label for="fWinterFeed" data-i18n="f_wfeed"></label>
     <select id="fWinterFeed"></select>
     <div class="hint" data-i18n="f_wfeedHint"></div>
+    <label for="fRepot" data-i18n="f_repot"></label>
+    <input id="fRepot" type="number" min="0" max="5" inputmode="numeric" value="2">
+    <div class="hint" data-i18n="f_repotHint"></div>
     <label for="fNotes" data-i18n="f_notes"></label>
     <textarea id="fNotes" data-i18n-ph="f_notesPh"></textarea>
     <button class="primary" type="submit" data-i18n="f_save"></button>

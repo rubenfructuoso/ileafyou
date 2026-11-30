@@ -187,3 +187,10 @@ const COLD_FAMILY = {
 const COLD_DEFAULT = [10, 'inside'];
 // Winterblüher: im Winter weiter düngen, halb so oft (sonst Winterpause beim Düngen)
 const WINTER_BLOOM = ['Phalaenopsis', 'Dendrobium', 'Cyclamen persicum', 'Euphorbia pulcherrima', 'Saintpaulia', 'Anthurium', 'Hippeastrum', 'Schlumbergera'];
+// Umtopfen: Topf alle n Jahre im Frühling (März bis Mai) prüfen, 0 = keine Erinnerung.
+// Schnellwüchsige jedes Jahr, Kakteen, Sukkulenten und Pflanzen, die es eng mögen, alle 3 Jahre, die meisten alle 2; Einjährige nie.
+const REPOT_FAST = ['Monstera deliciosa', 'Epipremnum aureum', 'Philodendron', 'Chlorophytum comosum', 'Pilea peperomioides', 'Syngonium podophyllum', 'Tradescantia', 'Alocasia', 'Mentha', 'Pelargonium', 'Hibiscus rosa-sinensis', 'Fuchsia'];
+const REPOT_SLOW = ['Clivia miniata', 'Hoya', 'Hippeastrum', 'Schlumbergera', 'Hatiora gaertneri', 'Epiphyllum', 'Aspidistra elatior', 'Zamioculcas zamiifolia', 'Cycas revoluta', 'Beaucarnea recurvata'];
+const REPOT_NEVER = ['Ocimum basilicum', 'Coriandrum sativum', 'Anethum graveolens', 'Petunia'];
+const repotFor = c => !c ? 2 : c.fert === 'veg' || REPOT_NEVER.includes(c.sci) ? 0 : REPOT_FAST.includes(c.sci) ? 1
+  : REPOT_SLOW.includes(c.sci) || c.fert === 'cactus' || c.wat === 'dry' ? 3 : 2;

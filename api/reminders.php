@@ -14,10 +14,10 @@ const COLD_TEXT = [
 ];
 
 const PUSH_TEXT = [
-    'de' => ['water' => 'giessen', 'feed' => 'düngen', 'today' => 'Heute dran: {list}', 'more' => '{list} und {n} weitere', 'test' => 'So sehen deine Erinnerungen aus. Sie kommen um {hour} Uhr, wenn etwas fällig ist.'],
-    'en' => ['water' => 'water', 'feed' => 'feed', 'today' => 'Due today: {list}', 'more' => '{list} and {n} more', 'test' => 'This is what your reminders look like. They come at {hour}:00 when something is due.'],
-    'es' => ['water' => 'regar', 'feed' => 'abonar', 'today' => 'Para hoy: {list}', 'more' => '{list} y {n} más', 'test' => 'Así son tus recordatorios. Llegan a las {hour}:00 cuando toca algo.'],
-    'fr' => ['water' => 'arroser', 'feed' => 'engrais', 'today' => "Aujourd’hui\u{00A0}: {list}", 'more' => '{list} et {n} autres', 'test' => "Voici à quoi ressemblent tes rappels. Ils arrivent à {hour}\u{00A0}h quand quelque chose est à faire."],
+    'de' => ['water' => 'giessen', 'feed' => 'düngen', 'today' => 'Heute dran: {list}', 'more' => '{list} und {n} weitere', 'repot' => 'Frühling ist Umtopf-Zeit, Topf prüfen: {list}', 'test' => 'So sehen deine Erinnerungen aus. Sie kommen um {hour} Uhr, wenn etwas fällig ist.'],
+    'en' => ['water' => 'water', 'feed' => 'feed', 'today' => 'Due today: {list}', 'more' => '{list} and {n} more', 'repot' => 'Spring is repotting time, check the pot: {list}', 'test' => 'This is what your reminders look like. They come at {hour}:00 when something is due.'],
+    'es' => ['water' => 'regar', 'feed' => 'abonar', 'today' => 'Para hoy: {list}', 'more' => '{list} y {n} más', 'repot' => 'Es época de trasplante, revisa la maceta: {list}', 'test' => 'Así son tus recordatorios. Llegan a las {hour}:00 cuando toca algo.'],
+    'fr' => ['water' => 'arroser', 'feed' => 'engrais', 'today' => "Aujourd’hui\u{00A0}: {list}", 'more' => '{list} et {n} autres', 'repot' => "C’est le moment de rempoter, vérifier le pot\u{00A0}: {list}", 'test' => "Voici à quoi ressemblent tes rappels. Ils arrivent à {hour}\u{00A0}h quand quelque chose est à faire."],
 ];
 
 function day_of(string $iso, DateTimeZone $tz): DateTimeImmutable {
@@ -75,6 +75,27 @@ function due_tasks(array $state, DateTimeZone $tz): array {
     return $out;
 }
 
+/** Umtopfen: Pflanzen, deren Topf diesen Frühling (März bis Mai) zu prüfen ist. Wie repotYear()/repotDue() in app.js. */
+function repot_due(array $state, DateTimeZone $tz): array {
+    $now = new DateTimeImmutable('now', $tz);
+    $m = (int)$now->format('n'); $y = (int)$now->format('Y');
+    if ($m < 3 || $m > 5) return [];
+    $out = [];
+    foreach ($state['plants'] ?? [] as $p) {
+        $n = (int)($p['repotYears'] ?? 0);
+        if ($n <= 0 || empty($p['created'])) continue;
+        $last = $p['created'];
+        foreach ($p['log'] ?? [] as $l) {
+            $t = $l['type'] ?? '';
+            if (($t === 'repot' || ($t === 'check' && ($l['for'] ?? '') === 'repot')) && ($l['date'] ?? '') > $last) $last = $l['date'];
+        }
+        $due = (new DateTimeImmutable($last))->setTimezone($tz)->modify("+$n years");
+        $year = (int)$due->format('n') <= 8 ? (int)$due->format('Y') : (int)$due->format('Y') + 1;   // Termin bis Ende August: dieser Frühling
+        if ($year <= $y) $out[] = (string)($p['name'] ?? '');
+    }
+    return $out;
+}
+
 // Tiefstwerte der nächsten Tage von Open-Meteo, pro Koordinate einmal pro Lauf: ['YYYY-MM-DD' => min]
 function forecast_min(float $lat, float $lon): array {
     static $cache = [];
@@ -115,8 +136,20 @@ function reminder_message(int $userId, array $sub, bool $test = false): ?array {
     $T = PUSH_TEXT[$lang];
     $tasks = due_tasks($state, new DateTimeZone($sub['tz']));
     $cold = cold_alerts($state, new DateTimeZone($sub['tz']), $lang);
-    if (!$tasks && !$cold && !$test) return null;
-    if ($cold && !$tasks) {
+    // Umtopfen: einmal pro Frühling und Gerät als Sammelmeldung (run_reminders() merkt sich das Jahr in rp:<id>)
+    $tz = new DateTimeZone($sub['tz']);
+    $rpYear = (new DateTimeImmutable('now', $tz))->format('Y');
+    $repot = !$test && meta_get('rp:' . substr($sub['id'], 0, 48)) !== $rpYear ? repot_due($state, $tz) : [];
+    if (!$tasks && !$cold && !$repot && !$test) return null;
+    $rpLine = '';
+    if ($repot) {
+        $list = implode(', ', array_slice($repot, 0, 3));
+        if (count($repot) > 3) $list = str_replace(['{list}', '{n}'], [$list, count($repot) - 3], $T['more']);
+        $rpLine = str_replace('{list}', $list, $T['repot']);
+    }
+    if (!$tasks && !$cold && $repot) {
+        $body = $rpLine;
+    } elseif ($cold && !$tasks) {
         $body = implode("\n", $cold);
     } elseif ($tasks) {
         $items = array_map(fn($x) => $x[0] . ': ' . $T[$x[1]], array_slice($tasks, 0, 3));
@@ -127,8 +160,9 @@ function reminder_message(int $userId, array $sub, bool $test = false): ?array {
         $body = str_replace('{hour}', (string)$sub['hour'], $T['test']);
     }
     if ($cold && $tasks) $body = implode("\n", $cold) . "\n" . $body;   // Frost zuerst, das eilt mehr
+    if ($rpLine && ($tasks || $cold)) $body .= "\n" . $rpLine;
     if ($test && ($tasks || $cold)) $body .= "\n" . str_replace('{hour}', (string)$sub['hour'], $T['test']);
-    return ['title' => 'i leaf you', 'body' => $body, 'tag' => 'ileafyou-due', 'url' => './'];
+    return ['title' => 'i leaf you', 'body' => $body, 'tag' => 'ileafyou-due', 'url' => './', 'repot' => $repot ? $rpYear : null];
 }
 
 /** Täglicher Versand: alle Abos, deren Uhrzeit erreicht ist und die heute noch nichts bekommen haben */
@@ -143,7 +177,9 @@ function run_reminders(): array {
         $done = fn() => q('UPDATE {p}push_subs SET last_day = ? WHERE id = ?', [$day, $sub['id']]);
         $msg = reminder_message((int)$sub['user_id'], $sub);
         if (!$msg) { $done(); $skipped++; $log($sub, 'nothing'); continue; }
+        $rp = $msg['repot'] ?? null; unset($msg['repot']);
         $code = push_send($sub, $msg);
+        if ($rp && $code >= 200 && $code < 300) meta_set('rp:' . substr($sub['id'], 0, 48), $rp);
         if ($code === 404 || $code === 410) { q('DELETE FROM {p}push_subs WHERE id = ?', [$sub['id']]); $removed++; }
         elseif ($code >= 200 && $code < 300) { $done(); $sent++; $log($sub, 'sent', $code); }
         else { $failed++; $log($sub, 'failed', $code); }   // Netz- oder Serverfehler: nächste Stunde nochmals versuchen

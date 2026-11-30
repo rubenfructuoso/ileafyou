@@ -146,6 +146,17 @@ function dueOn(p, t, day){
   return d;
 }
 const due = (p, t) => dueOn(p, t, new Date());
+// Umtopfen: im Frühling (März bis Mai) den Topf prüfen, wenn das letzte Umtopfen (oder «passt noch») repotYears Jahre her ist.
+// Keine Abzüge, zählt nicht zu «Tag geschafft». Wie repot_due() in reminders.php.
+const repotDefault = p => p.outdoor && p.winter === 'annual' ? 0 : repotFor(careOf(p));
+const isSpring = d => { const m = d.getMonth(); return m >= 2 && m <= 4; };
+const repotLast = p => p.log.filter(l => l.type === 'repot' || (l.type === 'check' && l.for === 'repot')).map(l => l.date).sort().pop() || p.created;
+function repotYear(p){   // Frühling (Jahr), in dem der Topf wieder dran ist; null = keine Erinnerung
+  const n = +p.repotYears; if (!n) return null;
+  const t = new Date(repotLast(p)); t.setFullYear(t.getFullYear() + n);
+  return t.getMonth() <= 7 ? t.getFullYear() : t.getFullYear() + 1;   // Termin bis Ende August: dieser Frühling, sonst der nächste
+}
+const repotDue = p => { const y = repotYear(p), now = new Date(); return y !== null && isSpring(now) && y <= now.getFullYear(); };
 function dailyCheck(){
   const g = game(), today = day0(new Date()), cur = fromKey(g.lastCheck);
   cur.setDate(cur.getDate() + 1);
@@ -212,6 +223,7 @@ function normalize(){
   if (!state || typeof state !== 'object') state = { plants: [] };
   if (!Array.isArray(state.plants)) state.plants = [];
   state.plants.forEach(p => { if (!p.winterFeed) p.winterFeed = winterFeedDefault(p.species, p.family); });
+  state.plants.forEach(p => { if (typeof p.repotYears !== 'number') p.repotYears = repotDefault(p); });
   // Draussen-Pflanzen ohne Kälte-Werte (ältere Daten): Vorschlag aus der Pflanzenliste
   state.plants.forEach(p => { if (p.outdoor && (typeof p.minT !== 'number' || !p.winter)){ const [t, w] = coldFor(p.species, p.family, p.name); if (typeof p.minT !== 'number') p.minT = t; p.winter = p.winter || w; } });
   state.plants.forEach(p => { if (!p.icon){ p.icon = EMOJI_KIND[p.emoji] || (p.emoji === '🪴' && /aloe/i.test(p.species || '') ? 'aloe' : 'generic'); } delete p.emoji; });
@@ -311,7 +323,7 @@ function render(){
   const view = plantView();
   const tools = vis.length ? `<div class="ptools"><input type="search" id="plantQ" value="${esc(plantQuery)}" placeholder="${esc(tr('search_ph'))}" aria-label="${esc(tr('search_ph'))}" autocomplete="off"><div class="seg vseg">${VIEWS.map(v => `<button type="button" data-action="view" data-view="${v}" class="${view === v ? 'on' : ''}" aria-pressed="${view === v}" aria-label="${esc(tr('v_' + v))}" title="${esc(tr('v_' + v))}">${viewSvg(v)}</button>`).join('')}</div></div>` : '';
   const cards = `<div id="plantList">${plantListHtml()}</div>`;
-  $('#app').innerHTML = `${lvlHtml()}${sitesBar()}${vac}${demoHtml()}${typeof pushNudgeHtml === 'function' ? pushNudgeHtml() : ''}${outdoorHtml()}<section><h2>${tr('h_next')}</h2>${weekHtml()}</section><section><h2>${tr('h_plants')}</h2>${calm}${tools}${vis.length ? legendHtml() : ''}${chips}${cards}</section><section><h2>${tr('h_badges')}</h2>${badgesHtml()}</section>${footHtml()}`;
+  $('#app').innerHTML = `${lvlHtml()}${sitesBar()}${vac}${demoHtml()}${typeof pushNudgeHtml === 'function' ? pushNudgeHtml() : ''}${repotHtml(vis)}${outdoorHtml()}<section><h2>${tr('h_next')}</h2>${weekHtml()}</section><section><h2>${tr('h_plants')}</h2>${calm}${tools}${vis.length ? legendHtml() : ''}${chips}${cards}</section><section><h2>${tr('h_badges')}</h2>${badgesHtml()}</section>${footHtml()}`;
   const wk = $('.week'); if (wk) wk.scrollLeft = weekScroll ?? wk.querySelector('.now').offsetLeft - wk.firstElementChild.offsetLeft;
 }
 /* ---------- Pflanzenliste: Kacheln oder Liste (pro Gerät gemerkt), Suche beim Tippen ---------- */
@@ -333,6 +345,7 @@ for (const [k, n] of Object.entries(WATER_LV)) SIGN[k] = meter(DROP5, 'W', n);
 // Kalender mit «+1» = Erinnerung um einen Tag verschieben, jedes weitere Antippen einen Tag mehr (snoozeOne()). Pixel 9 × 9 bzw. 12 × 11 wie die übrigen Symbole.
 const CHECK = [".........", "........X", ".......XX", "X.....XX.", "XX...XX..", ".XX.XX...", "..XXX....", "...X.....", "........."];
 const checkPix = c => CHECK.map(r => r.replace(/X/g, c));
+const POT = ["....T....", "..T.T.T..", "...TTT...", "....T....", "bbbbbbbbb", ".bbbbbbb.", ".bbbbbbb.", "..bbbbb..", "..nnnnn.."];   // Topf mit Trieb: Umtopfen prüfen
 const LATER = ["............M.", "........M..MM.", ".......MMM..M.", "........M...M.", "EEEEEEEE...MMM", "ERRRRRRE......", "EKKKKKKE......", "EKEKKEKE......", "EKKKKKKE......", "EKEKKEKE......", "EKKKKKKE......", "EEEEEEEE......"];   // Kalender mit «+1»
 const snoozedToday = (p, t) => p.log.filter(l => l.type === 'check' && l.for === t && dkey(l.date) === dkey(new Date())).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 function snoozeOne(id, t){
@@ -353,6 +366,7 @@ function actsHtml(p){
   // heute schon verschoben: Knopf bleibt, damit man weiter Tage dazugeben kann
   later = later || ['water', 'feed'].find(t => snoozedToday(p, t));
   if (later) h += `<button class="chk lat" data-action="snz1" data-type="${later}" data-id="${p.id}" title="${esc(tr('act_later'))}" aria-label="${esc(tr('act_later') + ': ' + p.name)}">${pixGrid(LATER)}</button>`;
+  if (repotDue(p)) h += `<button class="chk repot" data-action="repot" data-id="${p.id}" title="${esc(tr('rp_due'))}" aria-label="${esc(tr('rp_due') + ': ' + p.name)}">${pixGrid(POT)}</button>`;
   return h;
 }
 // Legende zu den Signets, aufklappbar unter der Suche; offen bleibt sie auch nach dem Neuzeichnen
@@ -363,7 +377,7 @@ function legendHtml(){
     ${row('in', tr('sg_in'))}${row('inout', tr('sg_inout'))}${row('out', tr('sg_out'))}
     ${row('shade', tr('lg_light1'), 1)}${row('bright', tr('sl_bright'), 1)}${row('sun', tr('sl_sun'), 1)}
     ${row('dry', tr('sw_dry'), 1)}${row('moderate', tr('lg_water2'), 1)}${row('moist', tr('sw_moist'), 1)}
-    <li><i class="ck water">${pixGrid(checkPix('W'))}</i><span>${tr('lg_chk_water')}</span></li><li><i class="ck feed">${pixGrid(checkPix('d'))}</i><span>${tr('lg_chk_feed')}</span></li><li><i class="ck">${pixGrid(LATER)}</i><span>${tr('act_later')}</span></li></ul></details>`;
+    <li><i class="ck water">${pixGrid(checkPix('W'))}</i><span>${tr('lg_chk_water')}</span></li><li><i class="ck feed">${pixGrid(checkPix('d'))}</i><span>${tr('lg_chk_feed')}</span></li><li><i class="ck">${pixGrid(LATER)}</i><span>${tr('act_later')}</span></li><li><i class="ck repot">${pixGrid(POT)}</i><span>${tr('lg_chk_repot')}</span></li></ul></details>`;
 }
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('sglegend')) legendOpen = e.target.open; }, true);
 // drinnen (Zimmerpflanze), im Sommer draussen (Winterquartier) oder bleibt draussen (winterhart, mit Schutz, einjährig)
@@ -429,8 +443,9 @@ function footHtml(){
 /* ---------- Detailansicht ---------- */
 // Pflegetipps aus CARE: über die Art, sonst über einen genau passenden Namen
 // Pflegeregel einer Pflanze: Art/Name aus CARE, sonst Familie, sonst Grundregeln (src sagt, woher)
+const careOf = p => (p.species && careFor(p.species)) || CARE.find(x => [...Object.values(x.names), ...x.syn].some(n => norm(n) === norm(p.name))) || null;
 function careRule(p){
-  const c = (p.species && careFor(p.species)) || CARE.find(x => [...Object.values(x.names), ...x.syn].some(n => norm(n) === norm(p.name)));
+  const c = careOf(p);
   if (c) return { light: c.light, wat: c.wat, fert: c.fert, src: 'care' };
   const [light, wat, fert] = (p.family && CARE_FAMILY[p.family]) || CARE_GENERAL;
   return { light, wat, fert, src: p.family && CARE_FAMILY[p.family] ? 'family' : 'general' };
@@ -443,7 +458,8 @@ function careHtml(p){
   return `<section class="care"><h2>${tr('h_care')} ${signsHtml(p)}</h2>${note}<dl class="facts">
     <dt>${tr('d_light')}</dt><dd>${tr('light_' + c.light)}</dd>
     <dt>${tr('d_waterhow')}</dt><dd>${tr('wat_' + c.wat)}</dd>
-    <dt>${tr('d_fert')}</dt><dd>${tr('fert_' + c.fert)}</dd></dl><p class="hint">${tr('care_season')}</p></section>`;
+    <dt>${tr('d_fert')}</dt><dd>${tr('fert_' + c.fert)}</dd>
+    <dt>${tr('d_repot')}</dt><dd>${tr('rp_signs')} ${tr('rp_how')}${c.fert === 'cactus' || c.fert === 'orchid' ? ' ' + tr('rp_' + c.fert) : ''}</dd></dl><p class="hint">${tr('care_season')}</p></section>`;
 }
 // Familie einer Art bei GBIF nachschlagen (frei, ohne Schlüssel), damit es Tipps nach Familie gibt. Einmal pro Art und Sitzung.
 const familyAsked = new Set();
@@ -463,7 +479,8 @@ function renderDetail(){
   const dw = due(p,'water'), df = due(p,'feed');
   const fmt = iso => { const d = new Date(iso); return d.toLocaleDateString(loc(),{ day:'numeric', month:'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }) + ', ' + d.toLocaleTimeString(loc(),{ hour:'2-digit', minute:'2-digit' }); };
   const rhythm = (dd, every, t) => dd === null ? (isPaused(p) && every ? tr('paused_until', { date: pauseDate(p) }) : t === 'feed' && every && feedRest(p, new Date()) ? tr(p.outdoor && p.inNow ? 'feed_quarters' : 'feed_rest') : tr('noReminder')) : `${tr('every', { n: every })}, ${dd < 0 ? `<span class="late">${dueText(dd)}</span>` : tr('nextWhen', { when: dueText(dd) })}`;
-  const noteOf = l => l.type === 'check' && l.for ? tr('check_' + l.for, { when: whenText(l.days) }) : l.note;
+  const noteOf = l => l.type === 'check' && l.for ? tr('check_' + l.for, { when: whenText(l.days) })
+    : l.type === 'repot' && l.how && l.how.length ? [l.how.map(k => tr('rp_' + k)).join(' · '), l.note].filter(Boolean).join('. ') : l.note;
   const log = [...p.log].sort((a,b) => b.date.localeCompare(a.date));
   $('#detail').innerHTML = `
     <div class="sheethead"><h2>${esc(p.name)}</h2><button class="x" data-action="close" aria-label="${tr('close')}">×</button></div>
@@ -473,6 +490,7 @@ function renderDetail(){
       ${state.sites.length > 1 ? `<dt>${tr('d_site')}</dt><dd>${esc(siteName(p.siteId))}</dd>` : ''}${p.location ? `<dt>${tr('d_place')}</dt><dd>${esc(p.location)}</dd>` : ''}
       <dt>${verb('water')}</dt><dd>${rhythm(dw, p.outdoor && p.inNow && p.winter === 'cool' ? 2 * p.waterEvery : p.waterEvery)}</dd>
       <dt>${verb('feed')}</dt><dd>${rhythm(df, isWinter(new Date()) && p.winterFeed === 'half' && !p.outdoor ? winterFeedEvery(+p.feedEvery) : p.feedEvery, 'feed')}</dd>
+      <dt>${tr('d_repot')}</dt><dd>${repotRhythm(p)}</dd>
     </dl>
     ${p.notes ? `<div class="notes">${esc(p.notes)}</div>` : ''}
     ${isPaused(p) ? `<div class="pausebox"><span>${tr('paused_box', { date: pauseDate(p) })}</span><button data-action="unpause" data-id="${p.id}">${tr('pause_end')}</button></div>` : ''}
@@ -480,7 +498,7 @@ function renderDetail(){
     ${careHtml(p)}
     ${outDetailHtml(p)}
     <div class="actions">
-      ${['water', 'feed', 'repot'].map(t => { const on = !!loggedToday(p, t); return `<button class="act ${t === 'repot' ? '' : t} ${on ? 'on' : ''}" data-action="${on ? 'unlog' : 'log'}" data-type="${t}" data-id="${p.id}" aria-pressed="${on}">${typeLabel(t)}<small>${tr(on ? 'doneToday' : 'logNow')}</small></button>`; }).join('')}
+      ${['water', 'feed', 'repot'].map(t => { const on = !!loggedToday(p, t); return `<button class="act ${t === 'repot' ? '' : t} ${on ? 'on' : ''}" data-action="${on ? 'unlog' : t === 'repot' ? 'repot' : 'log'}" data-type="${t}" data-id="${p.id}" aria-pressed="${on}">${typeLabel(t)}<small>${tr(on ? 'doneToday' : 'logNow')}</small></button>`; }).join('')}
       <label class="act" for="diaryIn">${typeLabel('photo')}<small>${tr('photoSub')}</small></label>
     </div>
     <div class="noteadd"><input id="noteIn" placeholder="${esc(tr('notePh'))}"><button data-action="note" data-id="${p.id}">${tr('noteBtn')}</button></div>
@@ -565,6 +583,27 @@ function pauseSheet(id){
     <div class="snz">${[1, 2, 3].map(w => `<button class="act" data-action="pauseset" data-id="${id}" data-until="${until(w * 7)}">${w === 1 ? tr('pause_week1') : tr('pause_weeks', { n: w })}</button>`).join('')}</div>
     <label for="pauseIn" style="text-align:left">${tr('pause_until')}</label><input type="date" id="pauseIn" value="${until(14)}" min="${until(1)}">
     <button class="primary" data-action="pauseset" data-id="${id}">${tr('pause_save')}</button><button class="ghost" data-action="close" style="color:var(--muted)">${tr('cancel')}</button>`);
+}
+
+/* ---------- Umtopfen: im Frühling Topf prüfen, dann eintragen, was gemacht wurde ---------- */
+const RP_HOW = ['pot', 'soil', 'roots', 'trim'];   // pot und soil schliessen sich aus
+function repotSheet(id){
+  const p = getP(id); if (!p) return;
+  openCel(`<h2>${tr('rp_h', { name: esc(p.name) })}</h2><p>${tr('rp_p')}</p>
+    <div class="chips rpopts">${RP_HOW.map(k => `<button type="button" class="chip" data-action="rphow" data-k="${k}" aria-pressed="false">${tr('rp_' + k)}</button>`).join('')}</div>
+    <button class="primary" data-action="rpsave" data-id="${id}">${tr('rp_save')}</button>
+    <button class="ghost rpok" data-action="rpok" data-id="${id}">${tr('rp_ok')}</button>
+    <details class="rpsigns"><summary>${tr('rp_when')}</summary><p>${tr('rp_signs')} ${tr('rp_how')}</p></details>`);
+}
+function repotHtml(vis){
+  const ps = vis.filter(repotDue); if (!ps.length) return '';
+  const names = ps.map(p => `<button class="linkbtn" data-action="repot" data-id="${p.id}">${esc(p.name)}</button>`).join(', ');
+  return `<div class="vac rpn"><span>${tr('rp_banner', { names })}</span></div>`;
+}
+function repotRhythm(p){
+  const n = +p.repotYears, y = repotYear(p); if (!n || y === null) return tr('noReminder');
+  const every = n === 1 ? tr('rp_every1') : tr('rp_every', { n });
+  return repotDue(p) ? `${every}, <span class="late">${tr('rp_now')}</span>` : `${every}, ${tr('rp_next', { y: Math.max(y, new Date().getFullYear() + (new Date().getMonth() > 4 ? 1 : 0)) })}`;
 }
 
 /* ---------- Später, Ferien, Orte ---------- */
@@ -674,6 +713,7 @@ function openForm(id){
   $('#careSug').innerHTML = ''; $('#careHint').hidden = true; $('#dbSug').hidden = true; outForm(p);
   $('#fWinterFeed').innerHTML = ['rest', 'half', 'normal'].map(v => `<option value="${v}">${tr('wf_' + v)}</option>`).join('');
   $('#fWinterFeed').value = p?.winterFeed || 'rest';
+  $('#fRepot').value = p ? (p.repotYears ?? 2) : 2;
   if ($('#detailDlg').open) $('#detailDlg').close();
   $('#formDlg').showModal(); toTop('#formDlg');
 }
@@ -710,6 +750,7 @@ $('#form').addEventListener('submit', e => {
   const data = { name, species: $('#fSpecies').value.trim(), location: $('#fLoc').value.trim(), siteId: $('#fSite').value,
     waterEvery: Math.max(0, parseInt($('#fWater').value) || 0), feedEvery: Math.max(0, parseInt($('#fFeed').value) || 0),
     notes: $('#fNotes').value.trim(), photo: pendingPhoto, icon: pendingIcon, family: pendingFamily || undefined, winterFeed: $('#fWinterFeed').value, ...outData() };
+  data.repotYears = data.outdoor && data.winter === 'annual' ? 0 : Math.min(5, Math.max(0, parseInt($('#fRepot').value) || 0));
   if (editingId) Object.assign(getP(editingId), data);
   else state.plants.push({ id: uid(), created: new Date().toISOString(), log: [], ...data });
   save(); $('#formDlg').close(); render(); toast(editingId ? tr('saved') : tr('added', { name })); checkBadges();
@@ -790,7 +831,7 @@ function applyCare(c, setName){
   }
   $('#fWater').value = c.water; $('#fFeed').value = c.feed;
   if (pendingIcon === 'generic' && c.icon !== 'generic'){ pendingIcon = c.icon; renderIconPick(); }
-  $('#careSug').innerHTML = ''; outPrefill(true); $('#fWinterFeed').value = winterFeedDefault(c.sci);
+  $('#careSug').innerHTML = ''; outPrefill(true); $('#fWinterFeed').value = winterFeedDefault(c.sci); $('#fRepot').value = repotFor(c);
   const h = $('#careHint'); h.hidden = false;
   h.textContent = tr('care_hint', { name: c.names[lang()], w: c.water, feed: c.feed ? tr('care_feedN', { n: c.feed }) : tr('care_feed0') });
 }
@@ -879,6 +920,18 @@ document.addEventListener('click', e => {
   else if (action === 'rules') celebrate('rules');
   else if (action === 'later') snoozeSheet(id, type);
   else if (action === 'snz1') snoozeOne(id, type);
+  else if (action === 'repot') repotSheet(id);
+  else if (action === 'rphow'){
+    const on = !b.classList.contains('on'), k = b.dataset.k;
+    if (on && (k === 'pot' || k === 'soil')) b.parentNode.querySelectorAll(`[data-k="${k === 'pot' ? 'soil' : 'pot'}"]`).forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  }
+  else if (action === 'rpsave'){
+    const how = [...document.querySelectorAll('#cel .rpopts .chip.on')].map(x => x.dataset.k);
+    if (!how.length){ toast(tr('rp_pick')); return; }
+    $('#celDlg').close(); logAction(id, 'repot', '', { how });
+  }
+  else if (action === 'rpok'){ $('#celDlg').close(); logAction(id, 'check', '', { for: 'repot' }); }
   else if (action === 'snz'){ $('#celDlg').close(); logAction(id, 'check', '', { for: type, days: +b.dataset.n }); }
   else if (action === 'site'){ state.site = b.dataset.sid || null; roomFilter = null; save(); render(); }
   else if (action === 'sites') siteSheet();
