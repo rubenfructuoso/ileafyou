@@ -88,6 +88,45 @@ const GROW = [
 ];
 // Überraschung auf der höchsten Stufe: Blumen mit Gesichtern, eigene Ebenen zum Animieren. e = Auge, m = Mund
 const GROW_FLOWERS = [[5, 0, ["..PPP..", ".PYYYP.", "PYeYeYP", "PYYYYYP", "PYmYmYP", ".PYmYP.", "..PPP.."]], [1, 7, [".OOO.", "OeYeO", "OYYYO", "OYmYO", ".OOO."]], [10, 10, [".www.", "weYew", "wYYYw", "wYmYw", ".www."]]];
+// Weitere Spielpflanzen nach «Samen ernten»: Samen und Keimling wie GROW, ab Stufe 3 eigene Bilder; faces: [x, y, Raster, wippt] wie GROW_FLOWERS
+const SPECIES_GROW = {
+  cactus: { stages: [
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", ".......MM.......", "......MTMM......", ".....LMTMML.....", "......MTMM......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", ".......MMM......", "......MTMMM.....", ".....LMTMMML....", "......MTMMM.....", "......MTMMM.....", ".....LMTMMML....", "......MTMMM.....", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "......MMMM......", ".....MTMMMM.....", "....LMTMMMML....", ".....MTMMMM.....", ".....MTMMMM.....", "....LMTMMMML....", ".....MTMMMM.....", ".....MTMMMM.....", "....LMTMMMML....", ".....MTMMMM.....", ".....MTMMMM.....", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "......MMMM......", ".....MTMMMM..M..", "....LMTMMMMLMT..", ".....MTMMMM.MML.", ".....MTMMMM.MM..", "....LMTMMMMLMM..", ".....MTMMMMMMM..", ".....MTMMMMMM...", "....LMTMMMML....", ".....MTMMMM.....", ".....MTMMMM.....", "....LMTMMMML....", ".....MTMMMM.....", ".....MTMMMM.....", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", ".......pp.......", "......MMMM......", ".....MTMMMM.....", "....LMTMMMML....", ".....MTMMMM..M..", ".....MTMMMM.MT..", "..M.LMTMMMMLMML.", "..TM.MTMMMM.MM..", ".LMM.MTMMMM.MM..", "..MMLMTMMMMMMM..", "..MM.MTMMMMMM...", "..MMMMTMMMM.....", "...MMMTMMMML....", ".....MTMMMM.....", ".....MTMMMM.....", "....LMTMMMML....", ".....MTMMMM.....", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "......MMMM......", ".....MTMMMM.....", "....LMTMMMML....", ".....MTMMMM.....", ".....MTMMMM..M..", "....LMTMMMMLMT..", "..M..MTMMMM.MML.", "..TM.MTMMMM.MM..", ".LMMLMTMMMMLMM..", "..MM.MTMMMMMMM..", "..MM.MTMMMMMM...", "..MMMMTMMMML....", "...MMMTMMMM.....", ".....MTMMMM.....", "....LMTMMMML....", ".....MTMMMM.....", ".....MTMMMM.....", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."]
+  ], faces: [[5, 2, [".PPPP.", "PPYYPP", ".PPPP."], 1], [6, 10, ["eMMe", "MMMM", ".mm."], 0]] },
+  sun: { stages: [
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "........M.......", "........M.......", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "........M.......", "........M.......", "........M.......", "........M.......", "........M.TTT...", "........MTTL....", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "........T.......", ".......TMT......", "........M.......", "........M.......", "........M.......", "........M.......", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "........M.TTT...", "........MTTL....", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "........D.......", ".......TDT......", "......TMMMT.....", "........M.......", "........M.......", "........M.......", "........M.......", "........M.TTT...", "........MTTL....", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "........M.TTT...", "........MTTL....", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "......YYYY......", ".....YYbbYY.....", "....YYbbbbYY....", ".....YYbbYY.....", "......YYYY......", ".......TMT......", "......TMMMT.....", "........M.......", "........M.......", "........M.......", "........M.TTT...", "........MTTL....", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "........M.TTT...", "........MTTL....", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "........D.......", ".......TDT......", "......TMMMT.....", "........M.......", "........M.TTT...", "........MTTL....", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "........M.TTT...", "........MTTL....", "........M.......", "....TTT.M.......", ".....LTTM.......", "........M.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."]
+  ], faces: [[3, 0, ["..Y.Y.Y...", ".YYYYYYY..", "YYbbbbbYY.", ".YbebebY..", "YYbbbbbYY.", ".YbmmmbY..", "YYbbbbbYY.", ".YYYYYYY..", "..Y.Y.Y..."], 1]] },
+  bonsai: { stages: [
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", ".......TT.......", ".......LT.......", ".......b........", "........b.......", "........b.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "......TTT.......", ".....TLTTT......", ".....TTTTT......", "......MMM.......", "......b.........", ".......b........", ".......b........", "........b.......", "........b.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "..........TTT...", ".........TLTTT..", ".........TTTTT..", "....TTTT..MMM...", "...TLLTTTn......", "...TTTTTT.......", "....MMMM........", "......bn........", ".......bn.......", ".......bn.......", "........bn......", "........bn......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "......TTTTT.....", ".....TLLLTTT....", ".....TTTTTTT....", "......MMMMMTT...", ".........TLTTT..", ".........TTTTT..", "....TTTT.bMMM...", "...TLLTTTn......", "...TTTTTT.......", "....MMMM........", "......bn........", ".......bn.......", ".......bn.......", "........bn......", "........bn......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", ".......TTT......", "......TLTTT.....", "......TTHTTTTT..", ".......MMMTLTTT.", "......TTTTTTHTT.", ".....TLLLnTMMM..", ".....TTTTnTT....", "..TTT.MMMMMTT...", ".TLTTT..bTLTTT..", ".TTTnT...TTTTT..", "..MMMTTT.bMMM...", "...HLLTTTn......", "...TTTTTT.......", "....MMMM........", "......bn........", ".......bn.......", ".......bn.......", "........bn......", "........bn......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", ".......TTT......", "......TLTTT.....", "......TTTTTTTT..", ".......MMMTLTTT.", "......TTTTTTTTT.", ".....TLLLnTMMM..", ".....TTTTnTT....", "..TTT.MMMMMTT...", ".TLTTT..bTLTTT..", ".TTTnT...TTTTT..", "..MMMTTT.bMMM...", "...TLLTTTn......", "...TTTTTT.......", "....MMMM........", "......bn........", ".......bn.......", ".......bn.......", "........bn......", "........bn......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."]
+  ], faces: [[2, 16, [".OO.", "OeeO", "OmmO", ".OO."], 1], [11, 9, [".OO.", "OeeO", "OmmO", ".OO."], 1], [7, 1, [".OOO.", "OeOeO", "OOmOO", ".OOO."], 1]] },
+  vine: { stages: [
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "........D.......", "........dM......", "........dM......", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "........D.......", ".......Md.......", ".......Md.......", ".......Md.......", "........dMTL....", "........dMTTT...", "........dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "................", "................", "................", "................", "........D.......", ".......Md.......", "........dMTL....", "........dMTTT...", "........dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "........dMTL....", "........dMTTT...", "........dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "................", "................", "................", "........D.......", "........dM......", "........dM......", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "........dMTL....", "........dMTTT...", "........dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "........dMTL....", "........dMTTT...", "........dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "........D.......", ".......Md.......", ".......Md..w....", "........dMTL....", "........dMTTT...", "......w.dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "........dMTL....", "........dMTTT...", ".....w..dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "........dMTL....", "........dMTTT...", "........dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."],
+    ["................", "................", "................", "........D.......", ".......Md.......", ".......Md.......", "........dMTL....", "........dMTTT...", "........dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "........dMTL....", "........dMTTT...", "........dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "........dMTL....", "........dMTTT...", "........dM.T....", ".....LTMd.......", "....TTTMd.......", ".....T.Md.......", "..EEEEEEEEEEEEE.", "..EnnnnnnnnnnnE.", "..EEEEEEEEEEEEE.", "...EnnDDnDDnnE..", "...EnnDDDDDnnE..", "....EnnDDDnnE...", "....EnnnDnnnE...", ".....EEEEEEE...."]
+  ], faces: [[3, 6, [".www.", "wWWWw", "wWeeW", "wWmWw", ".www."], 1], [10, 2, [".www.", "weWew", "wWmWw", ".www."], 1], [10, 13, [".www.", "weWew", "wWmWw", ".www."], 1]] }
+};
+const SPECIES = { classic: { stages: GROW, faces: GROW_FLOWERS.map(f => [...f, 1]) } };
+for (const [k, v] of Object.entries(SPECIES_GROW)) SPECIES[k] = { stages: [GROW[0], GROW[1], ...v.stages], faces: v.faces };
+const SPECIES_KEYS = Object.keys(SPECIES);
+const spName = k => (L().sp || I18N.de.sp)[k] || k;
 function pixRects(g, ox = 0, oy = 0){
   let r = '';
   g.forEach((row, y) => { for (let x = 0; x < row.length;){ const c = row[x]; if (c === '.'){ x++; continue; } let x2 = x; while (x2 < row.length && row[x2] === c) x2++; r += `<rect x="${x + ox}" y="${y + oy}" width="${x2-x}" height="1" fill="${PIXPAL[c]}"/>`; x = x2; } });
@@ -97,15 +136,17 @@ function pixGrid(g, cls, extra){
   return `<svg class="pix ${cls || ''}" viewBox="0 0 ${g[0].length} ${g.length}" shape-rendering="crispEdges" aria-hidden="true">${pixRects(g)}${extra || ''}</svg>`;
 }
 const logoSvg = cls => pixGrid(PLANTS[7], cls);   // Logo bleibt die 16×16-Pflanze
-// Spielpflanze einer Stufe; auf Stufe 8 mit Blumen, die wippen und blinzeln
-function plantSvg(i, cls){
-  const s = Math.max(0, Math.min(7, i));
-  const flowers = s < 7 ? '' : GROW_FLOWERS.map(([fx, fy, f], k) => {
+// Spielpflanze einer Stufe (Art kind, Standard: die erste); auf Stufe 8 mit Gesichtern, die wippen, blinzeln und singen
+function plantSvg(i, cls, kind){
+  const s = Math.max(0, Math.min(7, i)), sp = SPECIES[kind] || SPECIES.classic;
+  const flowers = s < 7 ? '' : sp.faces.map(([fx, fy, f, sway], k) => {
     let face = '';
-    const petals = f.map((row, y) => row.replace(/[em]/g, (c, x) => { face += `<rect class="${c === 'e' ? 'eye' : 'mouth'}" x="${fx + x}" y="${fy + y}" width="1" height="1" fill="${PIXPAL.E}"/>`; return 'Y'; }));
-    return `<g class="flw f${k}">${pixRects(petals, fx, fy)}${face}</g>`;
+    // unter Auge und Mund die Farbe daneben, damit beim Blinzeln kein Loch entsteht
+    const petals = f.map(row => [...row].map((c, x) => c === 'e' || c === 'm' ? [...row.slice(0, x)].reverse().find(d => !'.em'.includes(d)) || [...row.slice(x)].find(d => !'.em'.includes(d)) || '.' : c).join(''));
+    f.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'e' || c === 'm') face += `<rect class="${c === 'e' ? 'eye' : 'mouth'}" x="${fx + x}" y="${fy + y}" width="1" height="1" fill="${PIXPAL.E}"/>`; }));
+    return `<g class="flw f${k % 3}${sway ? '' : ' still'}">${pixRects(petals, fx, fy)}${face}</g>`;
   }).join('');
-  return pixGrid(GROW[s], 'tall ' + (cls || ''), flowers);
+  return pixGrid(sp.stages[s], 'tall ' + (cls || ''), flowers);
 }
 
 /* ---------- Datum & Spielstand ---------- */
@@ -175,11 +216,18 @@ function dailyCheck(){
   save();
 }
 function checkLevel(quiet){
-  const g = game(), lv = levelOf(g.xp); if (lv === g.level) return false;
-  const up = lv > g.level; g.level = lv; save();
-  if (!quiet) celebrate(up ? 'up' : 'down');
-  return !quiet;
+  const g = game(), lv = levelOf(g.xp), st = plantStage(g);
+  const grew = g.base > 0 && st > (g.stage || 0);   // neue Pflanze nach «Samen ernten» wächst eine Stufe
+  if (st !== (g.stage || 0)){ g.stage = st; save(); }
+  if (lv !== g.level){ const up = lv > g.level; g.level = lv; save(); if (!quiet) celebrate(up ? 'up' : 'down'); return !quiet; }
+  if (grew && !quiet){ celebrate('grow'); return true; }
+  return false;
 }
+// Spielpflanze: die erste wächst mit dem Level. Wer Botanik-Legende ist, erntet Samen (harvestSheet()): die ausgewachsene Pflanze
+// kommt ins Gewächshaus (game.shelf), eine neue Art wächst mit den Punkten seit dem Ernten (game.base) durch die gleichen Stufen.
+const plantStage = g => levelOf(Math.max(0, g.xp - (g.base || 0)));
+const plantKind = g => SPECIES[g.kind] ? g.kind : 'classic';
+const canHarvest = g => levelOf(g.xp) === 7 && plantStage(g) === 7;
 
 /* ---------- Texte zu Fälligkeiten ---------- */
 function dueText(d){
@@ -281,9 +329,38 @@ const getP = id => state.plants.find(p => p.id === id);
 
 /* ---------- Level, Feiern, Regeln ---------- */
 function lvlHtml(){
-  const g = game(), lv = levelOf(g.xp), nxt = LEVELS[lv+1];
-  const pct = nxt !== undefined ? Math.max(3, (g.xp - LEVELS[lv]) / (nxt - LEVELS[lv]) * 100) : 100;
-  return `<button class="lvl" data-action="rules"><span class="em">${plantSvg(lv)}</span><span class="col"><span class="lhead"><span class="lk">${tr('levelN', { n: lv+1 })}</span><span class="streak">${pix('flame')}<b>${g.streak}</b><small>${g.streak === 1 ? tr('streak1') : tr('streakN')}</small></span></span><span class="ln">${lvName(lv)}</span><span class="xpbar"><i style="width:${Math.round(pct / 10) * 10}%"></i></span><span class="lk">${nxt !== undefined ? tr('xpTo', { xp: g.xp, next: nxt, name: lvName(lv+1) }) : tr('xpMax', { xp: g.xp })}</span></span></button>`;
+  const g = game(), lv = levelOf(g.xp), nxt = LEVELS[lv+1], kind = plantKind(g), st = plantStage(g);
+  let pct = nxt !== undefined ? Math.max(3, (g.xp - LEVELS[lv]) / (nxt - LEVELS[lv]) * 100) : 100;
+  let sub = nxt !== undefined ? tr('xpTo', { xp: g.xp, next: nxt, name: lvName(lv+1) }) : tr('xpMax', { xp: g.xp });
+  if (g.base > 0 && nxt === undefined){   // neue Pflanze wächst: Balken und Text zeigen ihre Stufe
+    const own = g.xp - g.base, sn = LEVELS[st+1];
+    pct = sn !== undefined ? Math.max(3, (own - LEVELS[st]) / (sn - LEVELS[st]) * 100) : 100;
+    sub = sn !== undefined ? tr('grow_to', { name: spName(kind), n: st + 1, left: sn - own }) : tr('grow_done', { name: spName(kind) });
+  }
+  return `${`<button class="lvl" data-action="rules"><span class="em">${plantSvg(st, '', kind)}</span><span class="col"><span class="lhead"><span class="lk">${tr('levelN', { n: lv+1 })}</span><span class="streak">${pix('flame')}<b>${g.streak}</b><small>${g.streak === 1 ? tr('streak1') : tr('streakN')}</small></span></span><span class="ln">${lvName(lv)}</span><span class="xpbar"><i style="width:${Math.round(pct / 10) * 10}%"></i></span><span class="lk">${sub}</span></span></button>`}${harvestHtml(g)}${shelfHtml(g)}`;
+}
+function harvestHtml(g){
+  if (!canHarvest(g)) return '';
+  return `<div class="vac nudge"><span>${tr('hv_hint', { name: spName(plantKind(g)) })}</span><span class="nbtn"><button data-action="harvest">${tr('hv_btn')}</button></span></div>`;
+}
+// Gewächshaus: ausgewachsene Pflanzen früherer Runden, mit Gesichtern
+function shelfHtml(g){
+  const sh = g.shelf || []; if (!sh.length) return '';
+  return `<div class="shelf" aria-label="${esc(tr('hv_shelf'))}"><span class="lk">${tr('hv_shelf')}</span><span class="shp">${sh.map(x => `<span title="${esc(spName(x.kind) + ', ' + fmtDay(fromKey(x.at), { day: 'numeric', month: 'short', year: 'numeric' }))}">${plantSvg(7, '', x.kind)}</span>`).join('')}</span></div>`;
+}
+function harvestSheet(){
+  const g = game(); if (!canHarvest(g)) return;
+  const had = new Set([...(g.shelf || []).map(x => x.kind), plantKind(g)]);
+  let opts = SPECIES_KEYS.filter(k => !had.has(k)); if (!opts.length) opts = SPECIES_KEYS.filter(k => k !== plantKind(g));
+  openCel(`<h2>${tr('hv_h')}</h2><p>${tr('hv_p', { name: spName(plantKind(g)) })}</p>
+    <div class="hvopts">${opts.map(k => `<button class="act" data-action="sow" data-kind="${k}">${plantSvg(7, had.has(k) ? '' : 'secret', k)}<span>${spName(k)}</span></button>`).join('')}</div>
+    <button class="ghost" data-action="close" style="color:var(--muted)">${tr('cancel')}</button>`);
+}
+function sow(kind){
+  const g = game(); if (!canHarvest(g) || !SPECIES[kind]) return;
+  (g.shelf ||= []).push({ kind: plantKind(g), at: dkey(new Date()) });
+  g.kind = kind; g.base = g.xp; g.stage = 0; save(); render();
+  openCel(`<div class="big">${plantSvg(0, '', kind)}</div><h2>${tr('hv_sown', { name: spName(kind) })}</h2><p>${tr('hv_sownTxt')}</p><button class="primary" data-action="close">${tr('hv_go')}</button>`);
 }
 function openCel(html, cls){
   $('#cel').className = 'celebrate ' + (cls || '');
@@ -293,11 +370,12 @@ function openCel(html, cls){
 function celebrate(kind, extra){
   const g = game(), lv = levelOf(g.xp), nxt = LEVELS[lv+1];
   let big, h, txt, cls = '';
-  if (kind === 'up'){ big = plantSvg(lv); h = tr('cel_up', { name: lvName(lv) }); txt = nxt !== undefined ? tr('cel_upTxt', { name: lvName(lv+1), xp: nxt }) : tr('cel_max'); }
-  else if (kind === 'down'){ big = plantSvg(lv); cls = 'down'; h = tr('cel_down', { name: lvName(lv) }); txt = tr('cel_downTxt'); }
+  if (kind === 'up'){ big = plantSvg(plantStage(g), '', plantKind(g)); h = tr('cel_up', { name: lvName(lv) }); txt = nxt !== undefined ? tr('cel_upTxt', { name: lvName(lv+1), xp: nxt }) : tr('cel_max'); }
+  else if (kind === 'grow'){ const st = plantStage(g), k = plantKind(g); big = plantSvg(st, '', k); h = tr('cel_grow', { name: spName(k) }); txt = st === 7 ? tr('cel_grownTxt', { name: spName(k) }) : tr('cel_growTxt', { n: st + 1 }); }
+  else if (kind === 'down'){ big = plantSvg(plantStage(g), '', plantKind(g)); cls = 'down'; h = tr('cel_down', { name: lvName(lv) }); txt = tr('cel_downTxt'); }
   else if (kind === 'badge'){ const [n, d] = L().b[extra.id]; big = pix(extra.e); h = tr('cel_badge', { name: n }); txt = tr('cel_badgeTxt', { d }); }
   else if (kind === 'day'){ big = pix('medal'); h = tr('cel_day'); txt = tr('cel_dayTxt'); }
-  else { big = plantSvg(lv); h = tr('rules_h'); txt = `${tr('rules_txt')}<br><br><span class="rlist">${LEVELS.map((xp, k) => `<span>${plantSvg(k, k === 7 && lv < 7 ? 'secret' : '')} ${tr('rules_lvl', { name: lvName(k), xp })}</span>`).join('')}</span>`; }
+  else { big = plantSvg(plantStage(g), '', plantKind(g)); h = tr('rules_h'); txt = `${tr('rules_txt')}<br><br><span class="rlist">${LEVELS.map((xp, k) => `<span>${plantSvg(k, k === 7 && lv < 7 ? 'secret' : '')} ${tr('rules_lvl', { name: lvName(k), xp })}</span>`).join('')}</span>`; }
   openCel(`<div class="big">${big}</div><h2>${h}</h2><p>${txt}</p><button class="primary" data-action="close">${tr('btn_continue')}</button>`, cls);
 }
 
@@ -920,6 +998,8 @@ document.addEventListener('click', e => {
   else if (action === 'rules') celebrate('rules');
   else if (action === 'later') snoozeSheet(id, type);
   else if (action === 'snz1') snoozeOne(id, type);
+  else if (action === 'harvest') harvestSheet();
+  else if (action === 'sow') sow(b.dataset.kind);
   else if (action === 'repot') repotSheet(id);
   else if (action === 'rphow'){
     const on = !b.classList.contains('on'), k = b.dataset.k;

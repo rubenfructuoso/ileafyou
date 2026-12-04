@@ -74,6 +74,9 @@ function merge(loc, rem){
   out.sites = [...sites.values()];
   const gl = loc.game || {}, gr = rem.game || {};
   out.game = { ...(gr.lastCheck > gl.lastCheck ? gr : gl), badges: [...new Set([...(gl.badges || []), ...(gr.badges || [])])], best: Math.max(gl.best || 0, gr.best || 0) };
+  // Gewächshaus wächst nur: die Seite mit mehr geernteten Pflanzen bestimmt auch die aktuelle Spielpflanze
+  const sh = (gr.shelf || []).length > (gl.shelf || []).length ? gr : gl;
+  if (sh.shelf) Object.assign(out.game, { shelf: sh.shelf, kind: sh.kind, base: sh.base, stage: sh.stage });
   return out;
 }
 

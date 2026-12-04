@@ -70,6 +70,8 @@ Die App bleibt grundsätzlich **kostenlos**. Eine KI-Erkennung als Abo ist eine 
 
 **Spielpflanze:** eigene 8 Wachstumsstufen in `GROW` (16 × 32 Pixel, gleicher Topf mit Herz), eine pro Level, gerendert über `plantSvg(stage)`; sie wächst in die Höhe. Auf der höchsten Stufe kommen als Überraschung drei Blumen mit Gesichtern dazu (`GROW_FLOWERS`, eigene SVG-Gruppen; e = Auge, m = Mund): sie wippen, blinzeln und „singen“ per CSS-Animation (`.flw`, `sway`, `blink`, `sing`; aus bei `prefers-reduced-motion`). In der Level-Übersicht bleibt die letzte Stufe eine Silhouette (`.secret`), bis sie erreicht ist.
 
+**Samen ernten und Gewächshaus:** Ist die Spielpflanze ausgewachsen und das Level Botanik-Legende (`canHarvest()`), bietet die Startseite „Samen ernten“ an (`harvestHtml()`, `harvestSheet()`): Die Pflanze kommt ins Gewächshaus (`game.shelf`, unter der Level-Karte, `shelfHtml()`), eine neue Art wächst ab null mit den Punkten seit dem Ernten (`game.base`, `plantStage()`, gleiche Schwellen wie `LEVELS`). Punkte und Level bleiben. Arten in `SPECIES` (`classic` = `GROW` mit `GROW_FLOWERS`, dazu `SPECIES_GROW`: Säulenkaktus, Sonnenblume, Mandarinen-Bonsai, Prunkwinde); Samen und Keimling sind bei allen `GROW[0]`/`GROW[1]`, ab Stufe 3 eigene Raster, auf Stufe 8 Gesichter (`faces: [x, y, Raster, wippt]`, `.flw.still` wippt nicht). Zur Auswahl stehen Arten, die noch nicht im Gewächshaus sind (ausgewachsen nur als Silhouette), danach alle. Neue Stufe der neuen Pflanze feiert `celebrate('grow')`. Namen in `i18n.js` (`sp`). Neue Arten: Raster in `SPECIES_GROW` ergänzen, Name in `sp` in allen vier Sprachen. Sync: `merge()` nimmt Gewächshaus und aktuelle Pflanze von der Seite mit dem längeren Gewächshaus.
+
 **Kein Beispielgarten mehr** (Entscheid Rubén, 19.11.2026): früher geladene Beispielpflanzen erkennt `isDemo()` und die Startseite bietet einmal „Beispielpflanzen entfernen“ an (`demoHtml()`, „Behalten“ merkt sich localStorage `ileafyou.demoKeep`). Die Namen in `I18N.*.demo` bleiben nur dafür.
 
 ## Datenmodell
@@ -94,7 +96,8 @@ state = {
   sites: [{ id, name, geo? }],           // Orte: Zuhause, Büro, Atelier …; mindestens einer; geo { lat, lon, name } für den Wetterbericht (auf 0,01° gerundet)
   site,                                  // aktiver Ort-Filter, null = alle Orte
   deleted: [{ id, at }],                 // gelöschte Pflanzen, damit der Sync sie nicht zurückholt (max. 300)
-  game: { xp, level, streak, best, lastCheck, dayDone, badges: [], vacation?: { until } }
+  game: { xp, level, streak, best, lastCheck, dayDone, badges: [], vacation?: { until },
+          kind?, base?, stage?, shelf?: [{ kind, at }] }   // Spielpflanze nach «Samen ernten»: Art, Punkte beim Ernten, gefeierte Stufe, Gewächshaus
 }
 ```
 

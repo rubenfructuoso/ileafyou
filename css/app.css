@@ -326,7 +326,17 @@ label.check input{width:22px;height:22px;accent-color:var(--moss);flex:none}
 @keyframes sway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
 @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 @keyframes sing{0%,70%,100%{transform:scaleY(1)}78%,88%{transform:scaleY(1.8)}}
+.flw.still{animation:none}
 @media (prefers-reduced-motion:reduce){.flw,.flw *{animation:none}}
+/* Gewächshaus und Samen ernten */
+.shelf{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 14px;background:var(--surface);border:1px solid var(--line)}
+.shelf .lk{font-size:.85rem;color:var(--muted);flex:none}
+.shelf .shp{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.shelf .pix.tall{width:24px;height:48px}
+.hvopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.hvopts .act{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.hvopts .pix.tall{width:40px;height:80px}
+.celebrate .big .pix.tall{width:80px;height:160px}
 /* Pflanzenliste: Suche und Ansicht (Kacheln/Liste) */
 .ptools{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .ptools input{flex:1;min-width:0}
@@ -421,7 +431,7 @@ label.check input{width:22px;height:22px;accent-color:var(--moss);flex:none}
   --pxc:polygon(0 calc(2*var(--u)),var(--u) calc(2*var(--u)),var(--u) var(--u),calc(2*var(--u)) var(--u),calc(2*var(--u)) 0,calc(100% - 2*var(--u)) 0,calc(100% - 2*var(--u)) var(--u),calc(100% - var(--u)) var(--u),calc(100% - var(--u)) calc(2*var(--u)),100% calc(2*var(--u)),100% calc(100% - 2*var(--u)),calc(100% - var(--u)) calc(100% - 2*var(--u)),calc(100% - var(--u)) calc(100% - var(--u)),calc(100% - 2*var(--u)) calc(100% - var(--u)),calc(100% - 2*var(--u)) 100%,calc(2*var(--u)) 100%,calc(2*var(--u)) calc(100% - var(--u)),var(--u) calc(100% - var(--u)),var(--u) calc(100% - 2*var(--u)),0 calc(100% - 2*var(--u)));
 }
 *,*::before,*::after{border-radius:0 !important}
-.card,.plist,.lvl,.auth,.dayinfo,.wx,.badge,.wd,.sglegend ul.sg,.empty,.vac,.care,.pausebox,.hero,.photo,.lphoto,.fab,.toast,dialog,.thumb,.pic,.gear,.ik,.btn,.primary,.act,.wxn,.chk,.x,.do,.chip,.setbtn,.seg,.pill,input,textarea,select,.noteadd button,.siterow button,.sg i,.sglegend li i{clip-path:var(--pxc)}
+.card,.plist,.lvl,.auth,.dayinfo,.wx,.badge,.wd,.sglegend ul.sg,.empty,.vac,.shelf,.care,.pausebox,.hero,.photo,.lphoto,.fab,.toast,dialog,.thumb,.pic,.gear,.ik,.btn,.primary,.act,.wxn,.chk,.x,.do,.chip,.setbtn,.seg,.pill,input,textarea,select,.noteadd button,.siterow button,.sg i,.sglegend li i{clip-path:var(--pxc)}
 dialog{--u:4px}
 .chip,.setbtn,.seg,.pill,input,textarea,select,.noteadd button,.siterow button,.thumb,.chk,.x,.do,.act,.wxn,.gear,.ik{--u:2px}
 .sg i,.sglegend li i,.pic .chk{--u:1.5px}
