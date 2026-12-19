@@ -30,7 +30,7 @@ function applyStatic(){
   document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', tr(el.dataset.i18nAria)); });
 }
 
-const TYPE_COLORS = { water: 'var(--water)', feed: 'var(--feed)', repot: 'var(--moss)', note: 'var(--muted)', check: 'var(--line)', photo: 'var(--trieb)' };
+const TYPE_COLORS = { water: 'var(--water)', feed: 'var(--feed)', mist: '#7FC0E8', repot: 'var(--moss)', note: 'var(--muted)', check: 'var(--line)', photo: 'var(--trieb)' };
 const typeLabel = type => tr('type_' + type);
 const LEVELS = [0, 50, 150, 300, 500, 800, 1200, 1800];
 
@@ -167,9 +167,13 @@ const winterFeedDefault = (species, family) => { const c = species && careFor(sp
 // Draussen nie im Winter (weiche Neutriebe erfrieren), im Winterquartier nie
 const feedRest = (p, day) => !!(p.outdoor && (p.inNow || isWinter(day))) || (isWinter(day) && (p.winterFeed || 'rest') === 'rest');
 const winterFeedEvery = every => Math.max(2 * every, 28);   // «Sparsam»: halbe Dosis, nicht öfter als alle 4 Wochen
+// Besprühen nur in der Heizperiode (Oktober bis März), nicht draussen; zählt ab 1. Oktober. Wie due_in() in reminders.php.
+const isHeating = day => { const m = day.getMonth(); return m >= 9 || m <= 2; };
+const heatStart = day => new Date(day.getMonth() >= 9 ? day.getFullYear() : day.getFullYear() - 1, 9, 1);
 function dueOn(p, t, day){
-  let every = t === 'water' ? +p.waterEvery : +p.feedEvery; if (!every) return null;
+  let every = t === 'water' ? +p.waterEvery : t === 'feed' ? +p.feedEvery : +p.mistEvery; if (!every) return null;
   const end = day0(day); if (day0(p.created) > end) return null;
+  if (t === 'mist' && (!isHeating(end) || (p.outdoor && !p.inNow))) return null;
   if (t === 'feed' && feedRest(p, end)) return null;
   if (t === 'feed' && isWinter(end) && p.winterFeed === 'half') every = winterFeedEvery(every);
   if (t === 'water' && p.outdoor && p.inNow && p.winter === 'cool') every *= 2;   // kühles Winterquartier: halb so oft giessen
@@ -179,7 +183,9 @@ function dueOn(p, t, day){
     const until = fromKey(p.pauseUntil);
     return end <= until ? null : 1 - Math.round((end - until) / 864e5);
   }
-  let d = every - Math.round((end - day0(prior || p.created)) / 864e5);
+  let from = day0(prior || p.created);
+  if (t === 'mist' && from < heatStart(end)) from = heatStart(end);   // Besprühen beginnt jede Heizperiode neu
+  let d = every - Math.round((end - from) / 864e5);
   // Nach der Winterpause zählt Düngen ab 1. März, nicht ab dem letzten Mal im Herbst
   if (t === 'feed' && (p.outdoor || (p.winterFeed || 'rest') === 'rest')){ const ss = new Date(end.getFullYear(), 2, 1); if (day0(prior || p.created) < ss) d = Math.max(d, -Math.round((end - ss) / 864e5)); }
   const chk = p.log.filter(l => l.type === 'check' && l.for === t && day0(l.date) <= end && (!prior || l.date >= prior)).sort((a,b) => b.date.localeCompare(a.date))[0];
@@ -272,6 +278,7 @@ function normalize(){
   if (!Array.isArray(state.plants)) state.plants = [];
   state.plants.forEach(p => { if (!p.winterFeed) p.winterFeed = winterFeedDefault(p.species, p.family); });
   state.plants.forEach(p => { if (typeof p.repotYears !== 'number') p.repotYears = repotDefault(p); });
+  state.plants.forEach(p => { if (typeof p.mistEvery !== 'number') p.mistEvery = mistFor(careOf(p)); });
   // Draussen-Pflanzen ohne Kälte-Werte (ältere Daten): Vorschlag aus der Pflanzenliste
   state.plants.forEach(p => { if (p.outdoor && (typeof p.minT !== 'number' || !p.winter)){ const [t, w] = coldFor(p.species, p.family, p.name); if (typeof p.minT !== 'number') p.minT = t; p.winter = p.winter || w; } });
   state.plants.forEach(p => { if (!p.icon){ p.icon = EMOJI_KIND[p.emoji] || (p.emoji === '🪴' && /aloe/i.test(p.species || '') ? 'aloe' : 'generic'); } delete p.emoji; });
@@ -423,6 +430,7 @@ for (const [k, n] of Object.entries(WATER_LV)) SIGN[k] = meter(DROP5, 'W', n);
 // Kalender mit «+1» = Erinnerung um einen Tag verschieben, jedes weitere Antippen einen Tag mehr (snoozeOne()). Pixel 9 × 9 bzw. 12 × 11 wie die übrigen Symbole.
 const CHECK = [".........", "........X", ".......XX", "X.....XX.", "XX...XX..", ".XX.XX...", "..XXX....", "...X.....", "........."];
 const checkPix = c => CHECK.map(r => r.replace(/X/g, c));
+const MISTER = ["....w.w.w", ".EEE.w.w.", ".EKEE...w", "..E......", ".WWW.....", "WWwWW....", "WWwWW....", "WWWWW....", ".WWW....."];   // Sprühflasche: besprühen
 const POT = ["....T....", "..T.T.T..", "...TTT...", "....T....", "bbbbbbbbb", ".bbbbbbb.", ".bbbbbbb.", "..bbbbb..", "..nnnnn.."];   // Topf mit Trieb: Umtopfen prüfen
 const LATER = ["............M.", "........M..MM.", ".......MMM..M.", "........M...M.", "EEEEEEEE...MMM", "ERRRRRRE......", "EKKKKKKE......", "EKEKKEKE......", "EKKKKKKE......", "EKEKKEKE......", "EKKKKKKE......", "EEEEEEEE......"];   // Kalender mit «+1»
 const snoozedToday = (p, t) => p.log.filter(l => l.type === 'check' && l.for === t && dkey(l.date) === dkey(new Date())).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
@@ -441,6 +449,10 @@ function actsHtml(p){
     if (done && done.xp !== undefined) h += `<button class="chk ${t} on" data-action="unlog" data-type="${t}" data-id="${p.id}" aria-pressed="true" title="${esc(tr('act_undo_' + t))}" aria-label="${esc(tr('act_undo_' + t))}">${pixGrid(checkPix('H'))}</button>`;
     else if (d !== null && d <= 0){ h += `<button class="chk ${t}" data-action="log" data-type="${t}" data-id="${p.id}" aria-pressed="false" title="${esc(typeLabel(t))}" aria-label="${esc(typeLabel(t) + ': ' + p.name)}">${pixGrid(checkPix(t === 'feed' ? 'd' : 'W'))}</button>`; later = later || t; }
   }
+  // Besprühen: leichter als Giessen, +2, keine Abzüge
+  const dm = due(p, 'mist'), mdone = loggedToday(p, 'mist');
+  if (mdone && dm !== null) h += `<button class="chk mist on" data-action="unlog" data-type="mist" data-id="${p.id}" aria-pressed="true" title="${esc(tr('act_undo_mist'))}" aria-label="${esc(tr('act_undo_mist'))}">${pixGrid(MISTER)}</button>`;
+  else if (dm !== null && dm <= 0) h += `<button class="chk mist" data-action="log" data-type="mist" data-id="${p.id}" aria-pressed="false" title="${esc(typeLabel('mist'))}" aria-label="${esc(tr('mist') + ': ' + p.name)}">${pixGrid(MISTER)}</button>`;
   // heute schon verschoben: Knopf bleibt, damit man weiter Tage dazugeben kann
   later = later || ['water', 'feed'].find(t => snoozedToday(p, t));
   if (later) h += `<button class="chk lat" data-action="snz1" data-type="${later}" data-id="${p.id}" title="${esc(tr('act_later'))}" aria-label="${esc(tr('act_later') + ': ' + p.name)}">${pixGrid(LATER)}</button>`;
@@ -455,7 +467,7 @@ function legendHtml(){
     ${row('in', tr('sg_in'))}${row('inout', tr('sg_inout'))}${row('out', tr('sg_out'))}
     ${row('shade', tr('lg_light1'), 1)}${row('bright', tr('sl_bright'), 1)}${row('sun', tr('sl_sun'), 1)}
     ${row('dry', tr('sw_dry'), 1)}${row('moderate', tr('lg_water2'), 1)}${row('moist', tr('sw_moist'), 1)}
-    <li><i class="ck water">${pixGrid(checkPix('W'))}</i><span>${tr('lg_chk_water')}</span></li><li><i class="ck feed">${pixGrid(checkPix('d'))}</i><span>${tr('lg_chk_feed')}</span></li><li><i class="ck">${pixGrid(LATER)}</i><span>${tr('act_later')}</span></li><li><i class="ck repot">${pixGrid(POT)}</i><span>${tr('lg_chk_repot')}</span></li></ul></details>`;
+    <li><i class="ck water">${pixGrid(checkPix('W'))}</i><span>${tr('lg_chk_water')}</span></li><li><i class="ck feed">${pixGrid(checkPix('d'))}</i><span>${tr('lg_chk_feed')}</span></li><li><i class="ck">${pixGrid(LATER)}</i><span>${tr('act_later')}</span></li><li><i class="ck mist">${pixGrid(MISTER)}</i><span>${tr('lg_chk_mist')}</span></li><li><i class="ck repot">${pixGrid(POT)}</i><span>${tr('lg_chk_repot')}</span></li></ul></details>`;
 }
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('sglegend')) legendOpen = e.target.open; }, true);
 // drinnen (Zimmerpflanze), im Sommer draussen (Winterquartier) oder bleibt draussen (winterhart, mit Schutz, einjährig)
@@ -537,6 +549,7 @@ function careHtml(p){
     <dt>${tr('d_light')}</dt><dd>${tr('light_' + c.light)}</dd>
     <dt>${tr('d_waterhow')}</dt><dd>${tr('wat_' + c.wat)}</dd>
     <dt>${tr('d_fert')}</dt><dd>${tr('fert_' + c.fert)}</dd>
+    <dt>${tr('d_mist')}</dt><dd>${tr(mistFor(careOf(p)) || +p.mistEvery ? 'mist_yes' : mistNever(careOf(p)) ? 'mist_no' : 'mist_gen')}</dd>
     <dt>${tr('d_repot')}</dt><dd>${tr('rp_signs')} ${tr('rp_how')}${c.fert === 'cactus' || c.fert === 'orchid' ? ' ' + tr('rp_' + c.fert) : ''}</dd></dl><p class="hint">${tr('care_season')}</p></section>`;
 }
 // Familie einer Art bei GBIF nachschlagen (frei, ohne Schlüssel), damit es Tipps nach Familie gibt. Einmal pro Art und Sitzung.
@@ -568,6 +581,7 @@ function renderDetail(){
       ${state.sites.length > 1 ? `<dt>${tr('d_site')}</dt><dd>${esc(siteName(p.siteId))}</dd>` : ''}${p.location ? `<dt>${tr('d_place')}</dt><dd>${esc(p.location)}</dd>` : ''}
       <dt>${verb('water')}</dt><dd>${rhythm(dw, p.outdoor && p.inNow && p.winter === 'cool' ? 2 * p.waterEvery : p.waterEvery)}</dd>
       <dt>${verb('feed')}</dt><dd>${rhythm(df, isWinter(new Date()) && p.winterFeed === 'half' && !p.outdoor ? winterFeedEvery(+p.feedEvery) : p.feedEvery, 'feed')}</dd>
+      ${+p.mistEvery ? `<dt>${tr('mist')}</dt><dd>${mistRhythm(p)}</dd>` : ''}
       <dt>${tr('d_repot')}</dt><dd>${repotRhythm(p)}</dd>
     </dl>
     ${p.notes ? `<div class="notes">${esc(p.notes)}</div>` : ''}
@@ -576,7 +590,7 @@ function renderDetail(){
     ${careHtml(p)}
     ${outDetailHtml(p)}
     <div class="actions">
-      ${['water', 'feed', 'repot'].map(t => { const on = !!loggedToday(p, t); return `<button class="act ${t === 'repot' ? '' : t} ${on ? 'on' : ''}" data-action="${on ? 'unlog' : t === 'repot' ? 'repot' : 'log'}" data-type="${t}" data-id="${p.id}" aria-pressed="${on}">${typeLabel(t)}<small>${tr(on ? 'doneToday' : 'logNow')}</small></button>`; }).join('')}
+      ${['water', 'feed', ...(+p.mistEvery ? ['mist'] : []), 'repot'].map(t => { const on = !!loggedToday(p, t); return `<button class="act ${t === 'repot' ? '' : t} ${on ? 'on' : ''}" data-action="${on ? 'unlog' : t === 'repot' ? 'repot' : 'log'}" data-type="${t}" data-id="${p.id}" aria-pressed="${on}">${typeLabel(t)}<small>${tr(on ? 'doneToday' : 'logNow')}</small></button>`; }).join('')}
       <label class="act" for="diaryIn">${typeLabel('photo')}<small>${tr('photoSub')}</small></label>
     </div>
     <div class="noteadd"><input id="noteIn" placeholder="${esc(tr('notePh'))}"><button data-action="note" data-id="${p.id}">${tr('noteBtn')}</button></div>
@@ -625,9 +639,10 @@ function pastDay(i){
   return { done, missed };
 }
 function dayItems(i){
-  return state.plants.filter(inView).flatMap(p => ['water','feed'].map(t => ({ p, t, d: due(p, t), every: +(t === 'water' ? p.waterEvery : p.feedEvery) })))
+  return state.plants.filter(inView).flatMap(p => ['water','feed','mist'].map(t => ({ p, t, d: due(p, t), every: +(t === 'water' ? p.waterEvery : t === 'feed' ? p.feedEvery : p.mistEvery) })))
     .filter(x => {
       if (x.d === null) return false;
+      if (x.t === 'mist' && !isHeating(dayDate(i))) return false;
       if (i === 0) return x.d <= 0;
       const first = Math.max(x.d, 0);
       return i >= first && (i - first) % x.every === 0;
@@ -640,9 +655,10 @@ function weekHtml(){
   // höchstens 6 Punkte pro Tag, sonst 5 und «+n», damit die Felder gleich hoch bleiben
   const dotCap = a => a.length > 6 ? a.slice(0, 5).join('') + `<em>+${a.length - 5}</em>` : a.join('');
   const dots = i => {
-    const ok = d => d.filter(x => ['water', 'feed'].includes(x.l.type)).map(x => `<i class="ok${x.l.type === 'feed' ? ' f' : ''}"></i>`);   // erledigt = hellgrün
-    if (i > 0) return dotCap(dayItems(i).map(x => `<i class="${x.t === 'feed' ? 'f' : ''}"></i>`));
-    if (i === 0) return dotCap([...ok(pastDay(0).done), ...dayItems(0).map(x => `<i class="${x.t === 'feed' ? 'f' : ''}"></i>`)]);
+    const DC = { feed: 'f', mist: 'm' };
+    const ok = d => d.filter(x => ['water', 'feed', 'mist'].includes(x.l.type)).map(x => `<i class="ok ${DC[x.l.type] || ''}"></i>`);   // erledigt = hellgrün
+    if (i > 0) return dotCap(dayItems(i).map(x => `<i class="${DC[x.t] || ''}"></i>`));
+    if (i === 0) return dotCap([...ok(pastDay(0).done), ...dayItems(0).map(x => `<i class="${DC[x.t] || ''}"></i>`)]);
     const { done, missed } = pastDay(i);   // gefüllt = erledigt, Ring = liegen geblieben
     return dotCap([...ok(done), ...missed.map(() => '<i class="miss"></i>')]);
   };
@@ -677,6 +693,12 @@ function repotHtml(vis){
   const ps = vis.filter(repotDue); if (!ps.length) return '';
   const names = ps.map(p => `<button class="linkbtn" data-action="repot" data-id="${p.id}">${esc(p.name)}</button>`).join(', ');
   return `<div class="vac rpn"><span>${tr('rp_banner', { names })}</span></div>`;
+}
+function mistRhythm(p){
+  const d = due(p, 'mist'), n = +p.mistEvery;
+  if (isPaused(p)) return tr('paused_until', { date: pauseDate(p) });
+  if (d === null) return `${tr('every', { n })}, ${tr(p.outdoor && !p.inNow ? 'mist_out' : 'mist_off')}`;
+  return `${tr('every', { n })}, ${tr('nextWhen', { when: dueText(Math.max(0, d)) })}`;   // keine «seit n Tagen»: verpasstes Besprühen zählt nicht
 }
 function repotRhythm(p){
   const n = +p.repotYears, y = repotYear(p); if (!n || y === null) return tr('noReminder');
@@ -792,6 +814,7 @@ function openForm(id){
   $('#fWinterFeed').innerHTML = ['rest', 'half', 'normal'].map(v => `<option value="${v}">${tr('wf_' + v)}</option>`).join('');
   $('#fWinterFeed').value = p?.winterFeed || 'rest';
   $('#fRepot').value = p ? (p.repotYears ?? 2) : 2;
+  $('#fMist').value = p ? (p.mistEvery ?? 0) : 0;
   if ($('#detailDlg').open) $('#detailDlg').close();
   $('#formDlg').showModal(); toTop('#formDlg');
 }
@@ -828,6 +851,7 @@ $('#form').addEventListener('submit', e => {
   const data = { name, species: $('#fSpecies').value.trim(), location: $('#fLoc').value.trim(), siteId: $('#fSite').value,
     waterEvery: Math.max(0, parseInt($('#fWater').value) || 0), feedEvery: Math.max(0, parseInt($('#fFeed').value) || 0),
     notes: $('#fNotes').value.trim(), photo: pendingPhoto, icon: pendingIcon, family: pendingFamily || undefined, winterFeed: $('#fWinterFeed').value, ...outData() };
+  data.mistEvery = Math.min(30, Math.max(0, parseInt($('#fMist').value) || 0));
   data.repotYears = data.outdoor && data.winter === 'annual' ? 0 : Math.min(5, Math.max(0, parseInt($('#fRepot').value) || 0));
   if (editingId) Object.assign(getP(editingId), data);
   else state.plants.push({ id: uid(), created: new Date().toISOString(), log: [], ...data });
@@ -909,7 +933,7 @@ function applyCare(c, setName){
   }
   $('#fWater').value = c.water; $('#fFeed').value = c.feed;
   if (pendingIcon === 'generic' && c.icon !== 'generic'){ pendingIcon = c.icon; renderIconPick(); }
-  $('#careSug').innerHTML = ''; outPrefill(true); $('#fWinterFeed').value = winterFeedDefault(c.sci); $('#fRepot').value = repotFor(c);
+  $('#careSug').innerHTML = ''; outPrefill(true); $('#fWinterFeed').value = winterFeedDefault(c.sci); $('#fRepot').value = repotFor(c); $('#fMist').value = mistFor(c);
   const h = $('#careHint'); h.hidden = false;
   h.textContent = tr('care_hint', { name: c.names[lang()], w: c.water, feed: c.feed ? tr('care_feedN', { n: c.feed }) : tr('care_feed0') });
 }

@@ -14,10 +14,10 @@ const COLD_TEXT = [
 ];
 
 const PUSH_TEXT = [
-    'de' => ['water' => 'giessen', 'feed' => 'düngen', 'today' => 'Heute dran: {list}', 'more' => '{list} und {n} weitere', 'repot' => 'Frühling ist Umtopf-Zeit, Topf prüfen: {list}', 'test' => 'So sehen deine Erinnerungen aus. Sie kommen um {hour} Uhr, wenn etwas fällig ist.'],
-    'en' => ['water' => 'water', 'feed' => 'feed', 'today' => 'Due today: {list}', 'more' => '{list} and {n} more', 'repot' => 'Spring is repotting time, check the pot: {list}', 'test' => 'This is what your reminders look like. They come at {hour}:00 when something is due.'],
-    'es' => ['water' => 'regar', 'feed' => 'abonar', 'today' => 'Para hoy: {list}', 'more' => '{list} y {n} más', 'repot' => 'Es época de trasplante, revisa la maceta: {list}', 'test' => 'Así son tus recordatorios. Llegan a las {hour}:00 cuando toca algo.'],
-    'fr' => ['water' => 'arroser', 'feed' => 'engrais', 'today' => "Aujourd’hui\u{00A0}: {list}", 'more' => '{list} et {n} autres', 'repot' => "C’est le moment de rempoter, vérifier le pot\u{00A0}: {list}", 'test' => "Voici à quoi ressemblent tes rappels. Ils arrivent à {hour}\u{00A0}h quand quelque chose est à faire."],
+    'de' => ['water' => 'giessen', 'feed' => 'düngen', 'mist' => 'besprühen', 'today' => 'Heute dran: {list}', 'more' => '{list} und {n} weitere', 'repot' => 'Frühling ist Umtopf-Zeit, Topf prüfen: {list}', 'test' => 'So sehen deine Erinnerungen aus. Sie kommen um {hour} Uhr, wenn etwas fällig ist.'],
+    'en' => ['water' => 'water', 'feed' => 'feed', 'mist' => 'mist', 'today' => 'Due today: {list}', 'more' => '{list} and {n} more', 'repot' => 'Spring is repotting time, check the pot: {list}', 'test' => 'This is what your reminders look like. They come at {hour}:00 when something is due.'],
+    'es' => ['water' => 'regar', 'feed' => 'abonar', 'mist' => 'pulverizar', 'today' => 'Para hoy: {list}', 'more' => '{list} y {n} más', 'repot' => 'Es época de trasplante, revisa la maceta: {list}', 'test' => 'Así son tus recordatorios. Llegan a las {hour}:00 cuando toca algo.'],
+    'fr' => ['water' => 'arroser', 'feed' => 'engrais', 'mist' => 'brumiser', 'today' => "Aujourd’hui\u{00A0}: {list}", 'more' => '{list} et {n} autres', 'repot' => "C’est le moment de rempoter, vérifier le pot\u{00A0}: {list}", 'test' => "Voici à quoi ressemblent tes rappels. Ils arrivent à {hour}\u{00A0}h quand quelque chose est à faire."],
 ];
 
 function day_of(string $iso, DateTimeZone $tz): DateTimeImmutable {
@@ -27,9 +27,13 @@ function days_from(DateTimeImmutable $a, DateTimeImmutable $b): int { return (in
 
 // Tage bis fällig (negativ = überfällig), null = keine Erinnerung. Entspricht dueOn() in app.js.
 function due_in(array $p, string $t, DateTimeImmutable $today, DateTimeZone $tz): ?int {
-    $every = (int)($t === 'water' ? ($p['waterEvery'] ?? 0) : ($p['feedEvery'] ?? 0));
+    $every = (int)($t === 'water' ? ($p['waterEvery'] ?? 0) : ($t === 'feed' ? ($p['feedEvery'] ?? 0) : ($p['mistEvery'] ?? 0)));
     if ($every <= 0 || empty($p['created'])) return null;
     if (day_of($p['created'], $tz) > $today) return null;
+    // Besprühen nur in der Heizperiode (Oktober bis März), nicht draussen (wie isHeating() in app.js)
+    $mo = (int)$today->format('n');
+    $heatStart = $today->setDate((int)$today->format('Y') - ($mo >= 10 ? 0 : 1), 10, 1);
+    if ($t === 'mist' && (($mo > 3 && $mo < 10) || (!empty($p['outdoor']) && empty($p['inNow'])))) return null;
     // Düngen nur März bis September und nie im Winterquartier (wie feedRest() in app.js)
     $m = (int)$today->format('n');
     $quarters = !empty($p['outdoor']) && !empty($p['inNow']);
@@ -47,7 +51,9 @@ function due_in(array $p, string $t, DateTimeImmutable $today, DateTimeZone $tz)
         $until = new DateTimeImmutable($pu, $tz);
         return $today <= $until ? null : 1 - days_from($until, $today);
     }
-    $d = $every - days_from(day_of($prior ?? $p['created'], $tz), $today);
+    $from = day_of($prior ?? $p['created'], $tz);
+    if ($t === 'mist' && $from < $heatStart) $from = $heatStart;   // Besprühen beginnt jede Heizperiode neu
+    $d = $every - days_from($from, $today);
     if ($t === 'feed' && (!empty($p['outdoor']) || $wf === 'rest')) {   // nach der Winterpause zählt Düngen ab 1. März
         $ss = $today->setDate((int)$today->format('Y'), 3, 1);
         if (day_of($prior ?? $p['created'], $tz) < $ss) $d = max($d, -days_from($ss, $today));
@@ -62,13 +68,13 @@ function due_in(array $p, string $t, DateTimeImmutable $today, DateTimeZone $tz)
     return $d;
 }
 
-/** Fällige Aufgaben heute: [[name, 'water'|'feed'], ...] */
-function due_tasks(array $state, DateTimeZone $tz): array {
+/** Fällige Aufgaben heute: [[name, 'water'|'feed'|'mist'], ...]; $types: welche Arten */
+function due_tasks(array $state, DateTimeZone $tz, array $types = ['water', 'feed']): array {
     $today = new DateTimeImmutable('today', $tz);
     $vac = $state['game']['vacation']['until'] ?? null;
     if ($vac && $vac >= $today->format('Y-m-d')) return [];
     $out = [];
-    foreach ($state['plants'] ?? [] as $p) foreach (['water', 'feed'] as $t) {
+    foreach ($state['plants'] ?? [] as $p) foreach ($types as $t) {
         $d = due_in($p, $t, $today, $tz);
         if ($d !== null && $d <= 0) $out[] = [(string)($p['name'] ?? ''), $t];
     }
@@ -141,6 +147,8 @@ function reminder_message(int $userId, array $sub, bool $test = false): ?array {
     $rpYear = (new DateTimeImmutable('now', $tz))->format('Y');
     $repot = !$test && meta_get('rp:' . substr($sub['id'], 0, 48)) !== $rpYear ? repot_due($state, $tz) : [];
     if (!$tasks && !$cold && !$repot && !$test) return null;
+    // Besprühen nur mitschicken, wenn ohnehin etwas fällig ist (keine eigene Nachricht)
+    if ($tasks || $cold) $tasks = array_merge($tasks, due_tasks($state, $tz, ['mist']));
     $rpLine = '';
     if ($repot) {
         $list = implode(', ', array_slice($repot, 0, 3));

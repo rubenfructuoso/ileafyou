@@ -408,6 +408,11 @@ label.check input{width:22px;height:22px;accent-color:var(--moss);flex:none}
 .chk.feed.on{background:var(--feed)}
 .chk.lat .pix{width:26px;height:22px}
 .chk.repot{border-color:var(--moss)}
+.chk.mist{border-color:#7FC0E8}
+.chk.mist.on{background:#7FC0E8}
+.act.mist{border-color:#7FC0E8}
+.act.mist.on{background:#7FC0E8;border-color:#7FC0E8;color:#3B2A20}
+.sglegend li i.ck.mist{border:2px solid #7FC0E8}
 .rpopts{flex-wrap:wrap;justify-content:center;margin-top:16px}
 .celebrate .rpok{color:var(--moss)}
 .rpsigns{text-align:left;margin-top:14px;color:var(--muted)}
@@ -507,3 +512,6 @@ a.donbtn{display:block;text-align:center;text-decoration:none;margin-top:0;color
 .auththeme{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px;color:var(--muted)}
 /* Bis klar ist, ob angemeldet: Zahnrad, Datum und «+ Pflanze» nicht zeigen (sonst blitzen sie auf der Landingpage kurz auf) */
 .booting .gear,.booting .fab,.booting .date{visibility:hidden}
+/* Besprühen in der Wochenvorschau: gestreute Pixel */
+.dots i.m{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%205%205%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%232F7CB0%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%232F7CB0%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%232F7CB0%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%232F7CB0%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%232F7CB0%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%232F7CB0%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%232F7CB0%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%232F7CB0%22%2F%3E%3C%2Fsvg%3E") !important}
+.dots i.ok.m{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%205%205%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%239BD25B%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%239BD25B%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%239BD25B%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%239BD25B%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%239BD25B%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%239BD25B%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%239BD25B%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%239BD25B%22%2F%3E%3C%2Fsvg%3E") !important}

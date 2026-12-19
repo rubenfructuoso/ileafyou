@@ -194,3 +194,10 @@ const REPOT_SLOW = ['Clivia miniata', 'Hoya', 'Hippeastrum', 'Schlumbergera', 'H
 const REPOT_NEVER = ['Ocimum basilicum', 'Coriandrum sativum', 'Anethum graveolens', 'Petunia'];
 const repotFor = c => !c ? 2 : c.fert === 'veg' || REPOT_NEVER.includes(c.sci) ? 0 : REPOT_FAST.includes(c.sci) ? 1
   : REPOT_SLOW.includes(c.sci) || c.fert === 'cactus' || c.wat === 'dry' ? 3 : 2;
+// Besprühen: nur in der Heizperiode (Oktober bis März), wenn die Luft drinnen trocken ist. Tropische Pflanzen, die hohe Luftfeuchtigkeit
+// mögen oder zu Spinnmilben neigen: alle 3 Tage. Nie: Kakteen, Sukkulenten, behaarte Blätter und Pflanzen, die zu Pilzbefall neigen.
+const MIST = ['Goeppertia', 'Maranta leuconeura', 'Nephrolepis exaltata', 'Asplenium nidus', 'Alocasia', 'Fittonia', 'Anthurium', 'Guzmania', 'Phalaenopsis', 'Dendrobium',
+  'Spathiphyllum', 'Codiaeum variegatum', 'Asparagus setaceus', 'Scindapsus pictus', 'Ficus pumila', 'Hedera helix', 'Dypsis lutescens', 'Chamaedorea elegans', 'Howea forsteriana', 'Rhapis excelsa', 'Calathea'];
+const MIST_NEVER = ['Saintpaulia', 'Begonia', 'Cyclamen persicum', 'Kalanchoe blossfeldiana', 'Euphorbia pulcherrima', 'Rosa', 'Pelargonium'];
+const mistFor = c => c && MIST.includes(c.sci) ? 3 : 0;
+const mistNever = c => !!c && (MIST_NEVER.includes(c.sci) || c.fert === 'cactus' || c.wat === 'dry');
