@@ -400,7 +400,9 @@ function render(){
   // «Heute dran» gibt es nicht mehr als eigenen Bereich: fällige Pflanzen stehen oben in «Deine Pflanzen», mit Haken und «Später»
   const all = vis.flatMap(p => ['water','feed'].map(t => ({ p, t, d: due(p, t) }))).filter(x => x.d !== null);
   const next = all.sort((a,b) => a.d - b.d)[0];
-  const calm = next && next.d <= 0 ? '' : `<p class="calm">${tr('allDone')}${next ? tr('nextUp', { name: esc(next.p.name), verb: verbL(next.t), when: dueText(next.d) }) : ''}</p>`;
+  // Nichts zu giessen oder düngen, aber Besprühen fällig: das statt «Alles versorgt» zeigen
+  const mistNow = vis.filter(p => { const d = due(p, 'mist'); return d !== null && d <= 0; });
+  const calm = next && next.d <= 0 ? '' : `<p class="calm">${mistNow.length ? tr('mist_now', { names: mistNow.map(p => esc(p.name)).join(', ') }) : tr('allDone')}${next ? tr('nextUp', { name: esc(next.p.name), verb: verbL(next.t), when: dueText(next.d) }) : ''}</p>`;
   const rooms = [...new Set(vis.map(roomOf))];
   if (roomFilter && !rooms.includes(roomFilter)) roomFilter = null;
   const chips = rooms.length > 1 ? `<div class="chips"><button class="chip ${roomFilter ? '' : 'on'}" data-action="room" data-room="">${tr('all')}</button>${rooms.map(r => `<button class="chip ${roomFilter === r ? 'on' : ''}" data-action="room" data-room="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : '';
