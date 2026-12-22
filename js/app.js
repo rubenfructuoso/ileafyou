@@ -402,7 +402,7 @@ function render(){
   const next = all.sort((a,b) => a.d - b.d)[0];
   // Nichts zu giessen oder düngen, aber Besprühen fällig: das statt «Alles versorgt» zeigen
   const mistNow = vis.filter(p => { const d = due(p, 'mist'); return d !== null && d <= 0; });
-  const calm = next && next.d <= 0 ? '' : `<p class="calm">${mistNow.length ? tr('mist_now', { names: mistNow.map(p => esc(p.name)).join(', ') }) : tr('allDone')}${next ? tr('nextUp', { name: esc(next.p.name), verb: verbL(next.t), when: dueText(next.d) }) : ''}</p>`;
+  const calm = next && next.d <= 0 ? '' : `<p class="calm">${mistNow.length ? `<button class="linkbtn inl" data-action="duefilter" data-type="mist">${tr('mist_now', { names: mistNow.map(p => esc(p.name)).join(', ') })}</button>` : tr('allDone')}${next ? tr('nextUp', { name: esc(next.p.name), verb: verbL(next.t), when: dueText(next.d) }) : ''}</p>`;
   const rooms = [...new Set(vis.map(roomOf))];
   if (roomFilter && !rooms.includes(roomFilter)) roomFilter = null;
   const chips = rooms.length > 1 ? `<div class="chips"><button class="chip ${roomFilter ? '' : 'on'}" data-action="room" data-room="">${tr('all')}</button>${rooms.map(r => `<button class="chip ${roomFilter === r ? 'on' : ''}" data-action="room" data-room="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : '';
@@ -410,7 +410,7 @@ function render(){
   const view = plantView();
   const tools = vis.length ? `<div class="ptools"><input type="search" id="plantQ" value="${esc(plantQuery)}" placeholder="${esc(tr('search_ph'))}" aria-label="${esc(tr('search_ph'))}" autocomplete="off"><div class="seg vseg">${VIEWS.map(v => `<button type="button" data-action="view" data-view="${v}" class="${view === v ? 'on' : ''}" aria-pressed="${view === v}" aria-label="${esc(tr('v_' + v))}" title="${esc(tr('v_' + v))}">${viewSvg(v)}</button>`).join('')}</div></div>` : '';
   const cards = `<div id="plantList">${plantListHtml()}</div>`;
-  $('#app').innerHTML = `${lvlHtml()}${sitesBar()}${vac}${demoHtml()}${typeof pushNudgeHtml === 'function' ? pushNudgeHtml() : ''}${repotHtml(vis)}${outdoorHtml()}<section><h2>${tr('h_next')}</h2>${weekHtml()}</section><section><h2>${tr('h_plants')}</h2>${calm}${tools}${vis.length ? legendHtml() : ''}${chips}${cards}</section><section><h2>${tr('h_badges')}</h2>${badgesHtml()}</section>${footHtml()}`;
+  $('#app').innerHTML = `${lvlHtml()}${sitesBar()}${vac}${demoHtml()}${typeof pushNudgeHtml === 'function' ? pushNudgeHtml() : ''}${repotHtml(vis)}${outdoorHtml()}<section><h2>${tr('h_next')}</h2>${weekHtml()}</section><section><h2>${tr('h_plants')}</h2>${calm}${tools}${vis.length ? legendHtml() : ''}${dueChipsHtml(vis)}${chips}${cards}</section><section><h2>${tr('h_badges')}</h2>${badgesHtml()}</section>${footHtml()}`;
   const wk = $('.week'); if (wk) wk.scrollLeft = weekScroll ?? wk.querySelector('.now').offsetLeft - wk.firstElementChild.offsetLeft;
 }
 /* ---------- Pflanzenliste: Kacheln oder Liste (pro Gerät gemerkt), Suche beim Tippen ---------- */
@@ -492,19 +492,29 @@ const VIEW_ICON = {
 };
 const viewSvg = v => `<svg viewBox="0 0 8 8" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true">${VIEW_ICON[v].map(([x,y,w,h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="currentColor"/>`).join('')}</svg>`;
 function roomOf(p){ return (p.location || '').split(',')[0].trim() || tr('noRoom'); }
+/* Filter «Heute fällig»: Giessen / Düngen / Besprühen mit Anzahl; ein Tipp zeigt nur diese Pflanzen, nochmals = alle */
+let dueFilter = null;
+const dueNow = (p, t) => { const d = due(p, t); return d !== null && d <= 0; };
+function dueChipsHtml(vis){
+  const c = ['water', 'feed', 'mist'].map(t => [t, vis.filter(p => dueNow(p, t)).length]).filter(([, n]) => n);
+  if (dueFilter && !c.some(([t]) => t === dueFilter)) dueFilter = null;   // nichts mehr fällig: Filter weg
+  if (!c.length) return '';
+  return `<div class="chips duechips"><span class="lbl">${tr('due_filter')}</span>${c.map(([t, n]) => `<button class="chip ${t} ${dueFilter === t ? 'on' : ''}" data-action="duefilter" data-type="${t}" aria-pressed="${dueFilter === t}">${verb(t)} ${n}</button>`).join('')}</div>`;
+}
 function plantListHtml(){
   const vis = state.plants.filter(inView), view = plantView(), q = norm(plantQuery);
   if (!vis.length) return `<div class="calm">${tr('noPlantsHere')}</div>`;
   const hit = p => !q || [p.name, p.species, p.location, siteName(p.siteId), p.family].some(x => norm(x).includes(q));
   // Fälliges (giessen oder düngen) zuerst; heute Verschobenes bleibt oben, damit man weiter «+1» tippen kann
-  const soon = p => snoozedToday(p, 'water') || snoozedToday(p, 'feed') ? 0 : Math.min(due(p,'water') ?? 999, due(p,'feed') ?? 999);
-  const shown = [...vis].sort((a,b) => soon(a) - soon(b)).filter(p => (!roomFilter || roomOf(p) === roomFilter) && hit(p));
+  const soon = p => snoozedToday(p, 'water') || snoozedToday(p, 'feed') ? 0 : Math.min(due(p,'water') ?? 999, due(p,'feed') ?? 999, (due(p,'mist') ?? 999) + 0.5);   // Besprühen knapp nach Giessen/Düngen
+  const shown = [...vis].sort((a,b) => soon(a) - soon(b)).filter(p => (!roomFilter || roomOf(p) === roomFilter) && (!dueFilter || dueNow(p, dueFilter)) && hit(p));
   if (!shown.length) return `<div class="calm">${tr('search_none', { q: esc(plantQuery) })}</div>`;
   const status = p => {
     const d = due(p, 'water'), df = due(p, 'feed'), feedNow = df !== null && df <= 0 ? `${verb('feed')} ${dueText(df)}` : '';
+    const dm = due(p, 'mist'), mistNow = dm !== null && dm <= 0 ? `${verb('mist')} ${dueText(dm)}` : '';
     if (isPaused(p)) return { d: null, t: tr('paused_until', { date: pauseDate(p) }) };
-    if (d === null) return { d: feedNow ? df : null, t: feedNow };
-    return { d: Math.min(d, df ?? d), t: `${verb('water')} ${dueText(d)}${feedNow ? ' · ' + feedNow : ''}` };
+    if (d === null) return { d: feedNow ? df : null, t: [feedNow, mistNow].filter(Boolean).join(' · ') };
+    return { d: Math.min(d, df ?? d), t: `${verb('water')} ${dueText(d)}${feedNow ? ' · ' + feedNow : ''}${mistNow ? ' · ' + mistNow : ''}` };
   };
   const card = p => {
     const { d, t } = status(p);
@@ -1044,6 +1054,7 @@ document.addEventListener('click', e => {
   else if (action === 'siteadd'){ const v = $('#newSite').value.trim(); if (!v){ $('#newSite').focus(); return; } state.sites.push({ id: uid(), name: v }); save(); render(); siteSheet(); toast(tr('siteAdded', { name: v })); }
   else if (action === 'sitedel'){ const sid = b.dataset.sid; if (state.plants.some(p => p.siteId === sid) || state.sites.length === 1) return; state.sites = state.sites.filter(x => x.id !== sid); if (state.site === sid) state.site = null; save(); render(); siteSheet(); }
   else if (action === 'room'){ roomFilter = b.dataset.room || null; render(); }
+  else if (action === 'duefilter'){ dueFilter = dueFilter === type ? null : type; render(); $('#plantList')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if (action === 'vac') vacSheet();
   else if (action === 'vacon'){ const v = $('#vacIn').value; if (!v){ $('#vacIn').focus(); return; } game().vacation = { until: v }; save(); $('#celDlg').close(); render(); toast(tr('vac_on', { date: fmtDay(fromKey(v), { day:'numeric', month:'long' }) })); }
   else if (action === 'vacoff'){ delete game().vacation; save(); $('#celDlg').close(); render(); toast(tr('vac_off')); }
