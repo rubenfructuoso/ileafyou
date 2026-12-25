@@ -523,3 +523,7 @@ a.donbtn{display:block;text-align:center;text-decoration:none;margin-top:0;color
 .duechips .chip.mist{border-color:#7FC0E8}
 .duechips .chip.on{background:var(--moss);color:var(--onmoss);border-color:var(--moss)}
 .linkbtn.inl{display:inline;padding:0;margin:0;font:inherit;text-align:left;text-decoration:underline}
+/* Lange Pflanzennamen in der breiten Pixel-Schrift: Kachel darf nicht breiter werden als ihre Spalte, Namen trennen statt überlaufen */
+.grid > .card,.card .b,.prow .t{min-width:0}
+.card .n{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.card .sp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
